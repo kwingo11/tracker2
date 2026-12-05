@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Calorie Tracker</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #222;
+    --muted: #888;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --border: #e5e7eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 60px;
+  }
+  .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+
+  /* Header / date nav */
+  .date-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .date-bar button {
+    background: none;
+    border: none;
+    font-size: 20px;
+    padding: 4px 10px;
+    cursor: pointer;
+    color: var(--accent);
+  }
+  .date-label { font-weight: 600; font-size: 15px; text-align: center; flex: 1; }
+  .date-label small { display:block; color: var(--muted); font-weight: 400; font-size: 12px; }
+
+  /* Summary card */
+  .summary {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .summary .big { font-size: 26px; font-weight: 700; }
+  .summary .label { font-size: 12px; color: var(--muted); }
+  .goal-edit {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .goal-edit input {
+    width: 60px;
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+  }
+
+  /* Meal sections */
+  .meal {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .meal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  .meal-header h3 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); }
+  .meal-header .subtotal { font-size: 14px; font-weight: 600; color: var(--muted); }
+
+  .entry-list { margin-bottom: 8px; }
+  .entry-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .entry-row:last-child { border-bottom: none; }
+  .entry-name { flex: 1; }
+  .entry-cal { color: var(--muted); margin-right: 10px; white-space: nowrap; }
+  .del-btn {
+    background: none; border: none; color: var(--red); font-size: 16px; cursor: pointer; padding: 0 4px;
+  }
+
+  .favorites { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .fav-chip {
+    background: #eef2ff;
+    color: var(--accent);
+    border: none;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .fav-chip:hover { background: #dbe4ff; }
+
+  .add-form { display: flex; gap: 6px; }
+  .add-form input[type="text"] { flex: 2; }
+  .add-form input[type="number"] { flex: 1; width: 70px; }
+  .add-form input {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .add-form button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  .tools {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .tools button {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  #importFile { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="date-bar">
+    <button onclick="changeDate(-1)">&#8592;</button>
+    <div class="date-label" id="dateLabel"></div>
+    <button onclick="changeDate(1)">&#8594;</button>
+  </div>
+
+  <div class="summary">
+    <div>
+      <div class="big" id="totalCal">0</div>
+      <div class="label">calories logged</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="big" id="remainingCal">0</div>
+      <div class="label">remaining</div>
+    </div>
+    <div class="goal-edit">
+      Goal:
+      <input type="number" id="goalInput" onchange="updateGoal()">
+      <span>cal</span>
+    </div>
+  </div>
+
+  <div id="meals"></div>
+
+  <div class="tools">
+    <button onclick="copyYesterday()">Copy Yesterday's Meals</button>
+    <button onclick="exportData()">Export Backup</button>
+    <button onclick="document.getElementById('importFile').click()">Import Backup</button>
+  </div>
+  <input type="file" id="importFile" accept=".json" onchange="importData(event)">
+
+</div>
+
+<script>
+const MEALS = ["breakfast", "lunch", "dinner", "snacks"];
+const MEAL_LABELS = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snacks: "Snacks" };
+
+let currentDate = new Date();
+let data = JSON.parse(localStorage.getItem("calorieTrackerData") || "{}");
+let favorites = JSON.parse(localStorage.getItem("calorieTrackerFavorites") || "{}");
+MEALS.forEach(m => { if (!favorites[m]) favorites[m] = []; });
+
+function saveData() {
+  localStorage.setItem("calorieTrackerData", JSON.stringify(data));
+}
+function saveFavorites() {
+  localStorage.setItem("calorieTrackerFavorites", JSON.stringify(favorites));
+}
+
+function dateKey(d) {
+  return d.toISOString().split("T")[0];
+}
+
+function getDayData() {
+  const key = dateKey(currentDate);
+  if (!data[key]) {
+    data[key] = { goal: data._lastGoal || 2000, entries: { breakfast: [], lunch: [], dinner: [], snacks: [] } };
+  }
+  return data[key];
+}
+
+function changeDate(delta) {
+  currentDate.setDate(currentDate.getDate() + delta);
+  render();
+}
+
+function formatDateLabel(d) {
+  const today = new Date();
+  const isToday = dateKey(d) === dateKey(today);
+  const options = { weekday: "long", month: "short", day: "numeric" };
+  let label = d.toLocaleDateString(undefined, options);
+  return isToday ? `${label}<small>Today</small>` : label;
+}
+
+function updateGoal() {
+  const day = getDayData();
+  const val = parseInt(document.getElementById("goalInput").value) || 0;
+  day.goal = val;
+  data._lastGoal = val;
+  saveData();
+  render();
+}
+
+function addEntry(meal, nameInput, calInput) {
+  const name = nameInput.value.trim();
+  const cal = parseInt(calInput.value);
+  if (!name || isNaN(cal)) return;
+
+  const day = getDayData();
+  day.entries[meal].push({ id: Date.now(), name, cal });
+  saveData();
+
+  // update favorites for this meal
+  let favList = favorites[meal];
+  let existing = favList.find(f => f.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.count++;
+    existing.cal = cal;
+  } else {
+    favList.push({ name, cal, count: 1 });
+  }
+  favList.sort((a, b) => b.count - a.count);
+  favorites[meal] = favList.slice(0, 8);
+  saveFavorites();
+
+  nameInput.value = "";
+  calInput.value = "";
+  nameInput.focus();
+  render();
+}
+
+function quickAdd(meal, name, cal) {
+  const day = getDayData();
+  day.entries[meal].push({ id: Date.now(), name, cal });
+  saveData();
+  let favList = favorites[meal];
+  let existing = favList.find(f => f.name.toLowerCase() === name.toLowerCase());
+  if (existing) existing.count++;
+  favList.sort((a, b) => b.count - a.count);
+  saveFavorites();
+  render();
+}
+
+function deleteEntry(meal, id) {
+  const day = getDayData();
+  day.entries[meal] = day.entries[meal].filter(e => e.id !== id);
+  saveData();
+  render();
+}
+
+function copyYesterday() {
+  const yesterday = new Date(currentDate);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yKey = dateKey(yesterday);
+  const yData = data[yKey];
+  if (!yData) { alert("No entries found for the previous day."); return; }
+  const day = getDayData();
+  MEALS.forEach(m => {
+    yData.entries[m].forEach(e => {
+      day.entries[m].push({ id: Date.now() + Math.random(), name: e.name, cal: e.cal });
+    });
+  });
+  saveData();
+  render();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ data, favorites }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `calorie-tracker-backup-${dateKey(new Date())}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      data = imported.data || {};
+      favorites = imported.favorites || favorites;
+      saveData();
+      saveFavorites();
+      render();
+      alert("Backup restored.");
+    } catch (err) {
+      alert("Could not read that file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function render() {
+  document.getElementById("dateLabel").innerHTML = formatDateLabel(currentDate);
+  const day = getDayData();
+  document.getElementById("goalInput").value = day.goal;
+
+  let total = 0;
+  const mealsDiv = document.getElementById("meals");
+  mealsDiv.innerHTML = "";
+
+  MEALS.forEach(meal => {
+    const entries = day.entries[meal];
+    const subtotal = entries.reduce((s, e) => s + e.cal, 0);
+    total += subtotal;
+
+    const favChips = favorites[meal].map(f =>
+      `<button class="fav-chip" onclick="quickAdd('${meal}', ${JSON.stringify(f.name).replace(/"/g,'&quot;')}, ${f.cal})">${f.name} (${f.cal})</button>`
+    ).join("");
+
+    const rows = entries.map(e => `
+      <div class="entry-row">
+        <span class="entry-name">${e.name}</span>
+        <span class="entry-cal">${e.cal} cal</span>
+        <button class="del-btn" onclick="deleteEntry('${meal}', ${e.id})">&times;</button>
+      </div>
+    `).join("");
+
+    const section = document.createElement("div");
+    section.className = "meal";
+    section.innerHTML = `
+      <div class="meal-header">
+        <h3>${MEAL_LABELS[meal]}</h3>
+        <span class="subtotal">${subtotal} cal</span>
+      </div>
+      <div class="favorites">${favChips}</div>
+      <div class="entry-list">${rows}</div>
+      <div class="add-form">
+        <input type="text" placeholder="Food name" id="${meal}-name">
+        <input type="number" placeholder="Cal" id="${meal}-cal">
+        <button onclick="addEntry('${meal}', document.getElementById('${meal}-name'), document.getElementById('${meal}-cal'))">Add</button>
+      </div>
+    `;
+    mealsDiv.appendChild(section);
+
+    // Enter key support
+    section.querySelector(`#${meal}-cal`).addEventListener("keypress", e => {
+      if (e.key === "Enter") addEntry(meal, document.getElementById(`${meal}-name`), document.getElementById(`${meal}-cal`));
+    });
+  });
+
+  document.getElementById("totalCal").textContent = total;
+  const remaining = day.goal - total;
+  const remEl = document.getElementById("remainingCal");
+  remEl.textContent = remaining;
+  remEl.style.color = remaining < 0 ? "var(--red)" : "var(--green)";
+}
+
+render();
+</script>
+</body>
+</html>
